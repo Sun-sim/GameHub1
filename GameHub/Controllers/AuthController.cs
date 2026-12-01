@@ -1,0 +1,76 @@
+﻿using GameHub.Data;
+using GameHub.DTOs;
+using GameHub.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
+
+namespace GameHub.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class AuthController : ControllerBase
+    {
+        private readonly GameHubDbContext _context;
+
+        private readonly IPasswordHasher<User> _passwordHasher;
+
+        public AuthController(
+            GameHubDbContext context,
+            IPasswordHasher<User> passwordHasher)
+        {
+            _context = context;
+            _passwordHasher = passwordHasher;
+        }
+
+        [HttpPost("register")]
+        public async Task<IActionResult> Register(RegisterDto dto)
+        {
+            // 1. 检查用户名是否存在
+            bool exists = await _context.Users
+                .AnyAsync(u => u.Username == dto.Username);
+
+            if (exists)
+            {
+                return Conflict("用户名已存在");
+            }
+
+            // 2. 创建用户实体
+            var user = new User
+            {
+                Username = dto.Username,
+                Nickname = dto.Nickname
+            };
+
+            // 3. 生成密码哈希
+            user.PasswordHash = _passwordHasher
+                .HashPassword(user, dto.Password);
+
+            // 4. 添加用户实体
+            _context.Users.Add(user);
+
+            // 5. 保存到数据库
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex)
+                when (ex.InnerException is SqlException sqlEx
+                      && (sqlEx.Number == 2601 ||
+                          sqlEx.Number == 2627))
+            {
+                return Conflict("用户名已存在");
+            }
+
+            // 6. 返回注册结果
+            return StatusCode(201, new
+            {
+                user.Id,
+                user.Username,
+                user.Nickname,
+                user.CreatedAt
+            });
+        }
+    }
+}
