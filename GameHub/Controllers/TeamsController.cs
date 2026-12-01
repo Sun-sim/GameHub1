@@ -18,8 +18,16 @@ public class TeamsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetTeams([FromQuery] string? game = null)
+    public async Task<IActionResult> GetTeams(
+        [FromQuery] string? game = null,
+        [FromQuery] string? keyword = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10)
     {
+        if (page <= 0 || pageSize > 100 || pageSize <= 0)
+        {
+            return BadRequest("页码或页面大小错误");
+        }
         var query = _context.Teams
             .AsNoTracking()
             .Where(t => !t.IsClosed);
@@ -29,11 +37,29 @@ public class TeamsController : ControllerBase
             query = query.Where(t => t.Game == game);
         }
 
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            query = query.Where(t => t.Title.Contains(keyword) || t.Description.Contains(keyword));
+        }
+
+        var totalCount = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+
         var teams = await query
             .OrderByDescending(t => t.CreatedAt)
+            .ThenByDescending(t => t.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
 
-        return Ok(teams);
+        return Ok(new
+        {
+            totalCount,
+            totalPages,
+            page,
+            pageSize,
+            teams
+        });
     }
 
     [HttpGet("{id:int}")]
