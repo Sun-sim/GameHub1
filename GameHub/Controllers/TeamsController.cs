@@ -43,7 +43,7 @@ public class TeamsController : ControllerBase
         }
 
         var totalCount = await query.CountAsync();
-        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        //var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
 
         var teams = await query
             .OrderByDescending(t => t.CreatedAt)
@@ -52,14 +52,8 @@ public class TeamsController : ControllerBase
             .Take(pageSize)
             .ToListAsync();
 
-        return Ok(new
-        {
-            totalCount,
-            totalPages,
-            page,
-            pageSize,
-            teams
-        });
+        return Ok(new PagedResult<Team>(
+            totalCount, page, pageSize, teams));
     }
 
     [HttpGet("{id:int}")]
