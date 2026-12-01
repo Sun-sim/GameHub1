@@ -18,10 +18,19 @@ public class TeamsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetTeams()
+    public async Task<IActionResult> GetTeams([FromQuery] string? game = null)
     {
-        var teams = await _context.Teams.Where(T=>T.IsClosed == false).OrderByDescending(t => t.CreatedAt)
+        var query = _context.Teams
             .AsNoTracking()
+            .Where(t => !t.IsClosed);
+
+        if (!string.IsNullOrWhiteSpace(game))
+        {
+            query = query.Where(t => t.Game == game);
+        }
+
+        var teams = await query
+            .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
 
         return Ok(teams);
