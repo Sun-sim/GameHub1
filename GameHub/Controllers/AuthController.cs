@@ -72,5 +72,46 @@ namespace GameHub.Controllers
                 user.CreatedAt
             });
         }
+
+        [HttpPost("login")]
+        public async Task<IActionResult> Login(LoginDto dto)
+        {
+            // 1. 根据用户名查询用户
+            var user = await _context.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Username == dto.Username);
+
+            if (user == null)
+            {
+                return Unauthorized("用户名或密码错误");
+            }
+
+            // 2. 验证密码
+            var result = _passwordHasher
+                .VerifyHashedPassword(
+                    user,
+                    user.PasswordHash,
+                    dto.Password);
+
+            if (result == PasswordVerificationResult.Failed)
+            {
+                return Unauthorized("用户名或密码错误");
+            }
+
+            // 3. 检查账号状态
+            if (user.IsDisabled)
+            {
+                return StatusCode(403, "账号已被禁用");
+            }
+
+            // 4. 返回登录结果
+            return Ok(new
+            {
+                user.Id,
+                user.Username,
+                user.Nickname,
+                user.CreatedAt
+            });
+        }
     }
 }
