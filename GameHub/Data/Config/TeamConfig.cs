@@ -18,5 +18,9 @@ public class TeamConfig : IEntityTypeConfiguration<Team>
 
         builder.Property(t => t.Description)
             .HasMaxLength(500);
+        builder.HasOne(t => t.Creator)
+            .WithMany(u => u.CreatedTeams)
+            .HasForeignKey(t => t.CreatorId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -33,6 +33,9 @@ namespace GameHub.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("CreatorId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -55,6 +58,8 @@ namespace GameHub.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatorId");
 
                     b.ToTable("Teams", (string)null);
                 });
@@ -94,6 +99,22 @@ namespace GameHub.Migrations
                         .IsUnique();
 
                     b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("GameHub.Models.Team", b =>
+                {
+                    b.HasOne("GameHub.Models.User", "Creator")
+                        .WithMany("CreatedTeams")
+                        .HasForeignKey("CreatorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Creator");
+                });
+
+            modelBuilder.Entity("GameHub.Models.User", b =>
+                {
+                    b.Navigation("CreatedTeams");
                 });
 #pragma warning restore 612, 618
         }

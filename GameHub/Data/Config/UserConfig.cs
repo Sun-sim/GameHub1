@@ -19,6 +19,10 @@ namespace GameHub.Data.Config
                 .IsRequired()
                 .HasMaxLength(30);
             builder.HasIndex(u => u.Username).IsUnique();
+            builder.HasMany(u => u.CreatedTeams)
+                .WithOne(t => t.Creator)
+                .HasForeignKey(t => t.CreatorId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

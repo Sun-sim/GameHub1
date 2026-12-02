@@ -15,4 +15,10 @@ public class Team
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public bool IsClosed { get; set; } = false;
+
+    // 发布者外键
+    public int CreatorId { get; set; }
+
+    // 发布者导航属性
+    public User Creator { get; set; } = null!;
 }
