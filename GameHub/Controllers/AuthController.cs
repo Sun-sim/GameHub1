@@ -1,10 +1,13 @@
 ﻿using GameHub.Data;
 using GameHub.DTOs;
 using GameHub.Models;
+using GameHub.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace GameHub.Controllers
 {
@@ -16,12 +19,16 @@ namespace GameHub.Controllers
 
         private readonly IPasswordHasher<User> _passwordHasher;
 
+        private readonly JwtService _jwtService;
+
         public AuthController(
             GameHubDbContext context,
-            IPasswordHasher<User> passwordHasher)
+            IPasswordHasher<User> passwordHasher,
+            JwtService jwtService)
         {
             _context = context;
             _passwordHasher = passwordHasher;
+            _jwtService = jwtService;
         }
 
         [HttpPost("register")]
@@ -104,13 +111,34 @@ namespace GameHub.Controllers
                 return StatusCode(403, "账号已被禁用");
             }
 
-            // 4. 返回登录结果
+            // 4. 生成 JWT
+            var Token = _jwtService.GenerateToken(user);
+
+            // 5. 返回登录结果
             return Ok(new
             {
                 user.Id,
                 user.Username,
                 user.Nickname,
-                user.CreatedAt
+                user.CreatedAt,
+                token = Token
+            });
+        }
+
+        [Authorize]
+        [HttpGet("me")]
+        public IActionResult GetCurrentUser()
+        {
+            var userId = User.FindFirst(
+                JwtRegisteredClaimNames.Sub)?.Value;
+
+            var username = User.FindFirst(
+                JwtRegisteredClaimNames.UniqueName)?.Value;
+
+            return Ok(new
+            {
+                userId,
+                username
             });
         }
     }
