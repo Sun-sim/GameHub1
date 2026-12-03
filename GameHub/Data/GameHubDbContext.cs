@@ -14,6 +14,7 @@ public class GameHubDbContext : DbContext
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<User> Users  => Set<User>();
 
+    public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {

@@ -21,4 +21,7 @@ public class Team
 
     // 发布者导航属性
     public User Creator { get; set; } = null!;
+
+    public ICollection<TeamMember> Members { get; set; }
+            = new List<TeamMember>();
 }

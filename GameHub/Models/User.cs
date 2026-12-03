@@ -16,5 +16,8 @@ namespace GameHub.Models
         // 用户发布的所有招募信息
         public ICollection<Team> CreatedTeams { get; set; }
             = new List<Team>();
+
+        public ICollection<TeamMember> TeamMemberships { get; set; }
+            = new List<TeamMember>();
     }
 }

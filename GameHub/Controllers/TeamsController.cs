@@ -30,6 +30,7 @@ public class TeamsController : ControllerBase
         {
             return BadRequest("页码或页面大小错误");
         }
+
         var query = _context.Teams
             .AsNoTracking()
             .Where(t => !t.IsClosed);
@@ -41,22 +42,31 @@ public class TeamsController : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(keyword))
         {
-            query = query.Where(t => t.Title.Contains(keyword) || t.Description.Contains(keyword));
+            query = query.Where(t =>
+                t.Title.Contains(keyword) ||
+                t.Description.Contains(keyword));
         }
 
         var totalCount = await query.CountAsync();
-        //var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
 
         var teams = await query
             .OrderByDescending(t => t.CreatedAt)
             .ThenByDescending(t => t.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .Select(t => new
+            {
+                Team = t,
+                MemberCount = t.Members.Count()
+            })
             .ToListAsync();
 
-
         return Ok(new PagedResult<TeamResponseDto>(
-            totalCount, page, pageSize, teams.Select(ToResponseDto).ToList()));
+            totalCount,
+            page,
+            pageSize,
+            teams.Select(t =>
+                ToResponseDto(t.Team, t.MemberCount)).ToList()));
     }
 
     [HttpGet("{id:int}")]
@@ -71,13 +81,12 @@ public class TeamsController : ControllerBase
             return NotFound();
         }
 
-        return Ok(ToResponseDto(team));
+        return Ok(await ToResponseDtoAsync(team));
     }
 
     [Authorize]
     [HttpPost]
-    public async Task<IActionResult> CreateTeam(
-        CreateTeamDto dto)
+    public async Task<IActionResult> CreateTeam(CreateTeamDto dto)
     {
         var userId = User.FindFirst(
             JwtRegisteredClaimNames.Sub)?.Value;
@@ -90,14 +99,22 @@ public class TeamsController : ControllerBase
         var user = await _context.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == creatorId);
-        if(user == null)
+
+        if (user == null)
         {
             return Unauthorized("用户不存在");
         }
+
         if (user.IsDisabled)
         {
             return StatusCode(403, "用户已被禁用，无法创建队伍");
         }
+
+        if (await IsUserInTeamAsync(creatorId))
+        {
+            return Conflict("您已经处于一个队伍中，无法创建新队伍");
+        }
+
         var team = new Team
         {
             Title = dto.Title,
@@ -105,55 +122,52 @@ public class TeamsController : ControllerBase
             Description = dto.Description,
             MaxPlayers = dto.MaxPlayers,
             CreatedAt = DateTime.UtcNow,
-            IsClosed = false
-            
+            IsClosed = false,
+            CreatorId = creatorId
         };
-        team.CreatorId = creatorId;
+
+        // 创建者自动成为队伍成员
+        team.Members.Add(new TeamMember
+        {
+            UserId = creatorId,
+            JoinedAt = DateTime.UtcNow
+        });
 
         _context.Teams.Add(team);
-
         await _context.SaveChangesAsync();
 
         return CreatedAtAction(
             nameof(GetTeamById),
             new { id = team.Id },
-            ToResponseDto(team));
+            ToResponseDto(team, 1));
     }
 
     [Authorize]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateTeam(
-    int id, UpdateTeamDto dto)
+        int id, UpdateTeamDto dto)
     {
-        // 1. 验证当前用户
-        var (userId, userError) =
-            await ValidateCurrentUserAsync();
+        var (userId, userError) = await ValidateCurrentUserAsync();
 
         if (userError != null)
         {
             return userError;
         }
 
-        // 2. 查询招募并验证归属
-        var (team, teamError) =
-            await GetOwnedTeamAsync(id, userId);
+        var (team, teamError) = await GetOwnedTeamAsync(id, userId);
 
         if (teamError != null)
         {
             return teamError;
         }
 
-        // 3. 修改实体
         team!.Title = dto.Title;
         team.Game = dto.Game;
         team.Description = dto.Description;
-        team.MaxPlayers = dto.MaxPlayers;
 
-        // 4. 保存修改
         await _context.SaveChangesAsync();
 
-        // 5. 返回结果
-        return Ok(ToResponseDto(team));
+        return Ok(await ToResponseDtoAsync(team));
     }
 
     [Authorize]
@@ -161,13 +175,14 @@ public class TeamsController : ControllerBase
     public async Task<IActionResult> DeleteTeam(int id)
     {
         var (userId, userError) = await ValidateCurrentUserAsync();
-        if(userError != null)
+
+        if (userError != null)
         {
             return userError;
         }
 
         var (team, teamError) = await GetOwnedTeamAsync(id, userId);
-        
+
         if (teamError != null)
         {
             return teamError;
@@ -183,13 +198,13 @@ public class TeamsController : ControllerBase
     [HttpPatch("{id:int}/close")]
     public async Task<IActionResult> CloseTeam(int id)
     {
-        
         var (userId, userError) = await ValidateCurrentUserAsync();
 
         if (userError != null)
         {
             return userError;
         }
+
         var (team, teamError) = await GetOwnedTeamAsync(id, userId);
 
         if (teamError != null)
@@ -203,15 +218,191 @@ public class TeamsController : ControllerBase
         }
 
         team.IsClosed = true;
-
         await _context.SaveChangesAsync();
 
-        return Ok(ToResponseDto(team));
+        return Ok(await ToResponseDtoAsync(team));
     }
 
     [Authorize]
     [HttpPatch("{id:int}/reopen")]
     public async Task<IActionResult> ReopenTeam(int id)
+    {
+        var (userId, userError) = await ValidateCurrentUserAsync();
+
+        if (userError != null)
+        {
+            return userError;
+        }
+
+        var (team, teamError) = await GetOwnedTeamAsync(id, userId);
+
+        if (teamError != null)
+        {
+            return teamError;
+        }
+
+        if (!team!.IsClosed)
+        {
+            return Conflict("该招募已经开启");
+        }
+
+        team.IsClosed = false;
+        await _context.SaveChangesAsync();
+
+        return Ok(await ToResponseDtoAsync(team));
+    }
+
+    [Authorize]
+    [HttpPost("{id:int}/join")]
+    public async Task<IActionResult> JoinTeam(int id)
+    {
+        var (userId, userError) = await ValidateCurrentUserAsync();
+
+        if (userError != null)
+        {
+            return userError;
+        }
+
+        var team = await _context.Teams
+            .AsNoTracking()
+            .Where(t => t.Id == id)
+            .Select(t => new
+            {
+                t.IsClosed,
+                t.MaxPlayers,
+                MemberCount = t.Members.Count()
+            })
+            .FirstOrDefaultAsync();
+
+        if (team == null)
+        {
+            return NotFound("队伍不存在");
+        }
+
+        if (await IsUserInTeamAsync(userId))
+        {
+            return Conflict("您已经处于一个队伍中");
+        }
+
+        if (team.IsClosed)
+        {
+            return Conflict("该招募已经关闭");
+        }
+
+        if (team.MemberCount >= team.MaxPlayers)
+        {
+            return Conflict("队伍人数已满");
+        }
+
+        _context.TeamMembers.Add(new TeamMember
+        {
+            TeamId = id,
+            UserId = userId,
+            JoinedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [Authorize]
+    [HttpDelete("{id:int}/leave")]
+    public async Task<IActionResult> LeaveTeam(int id)
+    {
+        var (userId, userError) = await ValidateCurrentUserAsync();
+
+        if (userError != null)
+        {
+            return userError;
+        }
+
+        var team = await _context.Teams
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (team == null)
+        {
+            return NotFound("队伍不存在");
+        }
+
+        if (team.CreatorId == userId)
+        {
+            return Conflict("队长不能退出队伍，请先解散队伍");
+        }
+
+        var teamMember = await _context.TeamMembers
+            .FirstOrDefaultAsync(tm =>
+                tm.TeamId == id && tm.UserId == userId);
+
+        if (teamMember == null)
+        {
+            return NotFound("您未加入该队伍");
+        }
+
+        _context.TeamMembers.Remove(teamMember);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpGet("{id:int}/members")]
+    public async Task<IActionResult> GetTeamMembers(int id)
+    {
+        var team = await _context.Teams
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (team == null)
+        {
+            return NotFound("队伍不存在");
+        }
+
+        var result = await _context.TeamMembers
+            .AsNoTracking()
+            .Where(tm => tm.TeamId == id)
+            .Select(tm => new TeamMemberResponseDto
+            {
+                UserId = tm.UserId,
+                Username = tm.User.Username,
+                Nickname = tm.User.Nickname,
+                JoinedAt = tm.JoinedAt,
+                IsOwner = tm.UserId == team.CreatorId
+            })
+            .OrderByDescending(tm => tm.IsOwner)
+            .ThenBy(tm => tm.JoinedAt)
+            .ToListAsync();
+
+        return Ok(result);
+    }
+
+    [Authorize]
+    [HttpGet("my-team")]
+    public async Task<IActionResult> GetMyTeam()
+    {
+        var (userId, userError) = await ValidateCurrentUserAsync();
+
+        if (userError != null)
+        {
+            return userError;
+        }
+
+        var team = await _context.Teams
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t =>
+                t.Members.Any(m => m.UserId == userId));
+
+        if (team == null)
+        {
+            return NotFound("您当前未加入队伍");
+        }
+
+        return Ok(await ToResponseDtoAsync(team));
+    }
+
+    [Authorize]
+    [HttpDelete("{id:int}/members/{memberId:int}")]
+    public async Task<IActionResult> KickMember(int id, int memberId)
     {
         // 1. 验证当前用户
         var (userId, userError) = await ValidateCurrentUserAsync();
@@ -221,7 +412,7 @@ public class TeamsController : ControllerBase
             return userError;
         }
 
-        // 2. 查询招募并验证归属
+        // 2. 验证队长权限
         var (team, teamError) = await GetOwnedTeamAsync(id, userId);
 
         if (teamError != null)
@@ -229,25 +420,36 @@ public class TeamsController : ControllerBase
             return teamError;
         }
 
-        // 3. 检查招募状态
-        if (!team!.IsClosed)
+        // 3. 禁止队长踢出自己
+        if (memberId == userId)
         {
-            return Conflict("该招募已经开启");
+            return Conflict("队长不能踢出自己");
         }
 
-        // 4. 重开招募
-        team.IsClosed = false;
+        // 4. 查询目标成员
+        var member = await _context.TeamMembers
+            .FirstOrDefaultAsync(tm =>
+                tm.TeamId == id && tm.UserId == memberId);
+
+        if (member == null)
+        {
+            return NotFound("该用户不在队伍中");
+        }
+
+        // 5. 删除成员关系
+        _context.TeamMembers.Remove(member);
 
         await _context.SaveChangesAsync();
 
-        // 5. 返回结果
-        return Ok(ToResponseDto(team));
+        return NoContent();
     }
 
+    // ==================== 辅助方法 ====================
+
+    // 验证当前登录用户
     private async Task<(int UserId, IActionResult? Error)>
-    ValidateCurrentUserAsync()
+        ValidateCurrentUserAsync()
     {
-        // 1. 获取当前用户 Id
         var userId = User.FindFirst(
             JwtRegisteredClaimNames.Sub)?.Value;
 
@@ -256,29 +458,26 @@ public class TeamsController : ControllerBase
             return (0, Unauthorized("用户身份无效"));
         }
 
-        // 2. 查询数据库
         var user = await _context.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == id);
 
-        // 3. 检查用户是否存在
         if (user == null)
         {
             return (0, Unauthorized("用户不存在"));
         }
 
-        // 4. 检查账号状态
         if (user.IsDisabled)
         {
             return (0, StatusCode(403, "用户已被禁用"));
         }
 
-        // 5. 验证成功
         return (id, null);
     }
 
+    // 查询队伍并验证队长权限
     private async Task<(Team? Team, IActionResult? Error)>
-    GetOwnedTeamAsync(int id, int userId)
+        GetOwnedTeamAsync(int id, int userId)
     {
         var team = await _context.Teams
             .FirstOrDefaultAsync(t => t.Id == id);
@@ -296,7 +495,9 @@ public class TeamsController : ControllerBase
         return (team, null);
     }
 
-    private static TeamResponseDto ToResponseDto(Team team)
+    // 将 Team 实体转换为响应 DTO
+    private static TeamResponseDto ToResponseDto(
+        Team team, int memberCount)
     {
         return new TeamResponseDto
         {
@@ -307,7 +508,24 @@ public class TeamsController : ControllerBase
             MaxPlayers = team.MaxPlayers,
             CreatedAt = team.CreatedAt,
             IsClosed = team.IsClosed,
-            CreatorId = team.CreatorId
+            CreatorId = team.CreatorId,
+            MemberCount = memberCount
         };
+    }
+
+    // 查询当前成员人数并转换为响应 DTO
+    private async Task<TeamResponseDto> ToResponseDtoAsync(Team team)
+    {
+        var memberCount = await _context.TeamMembers
+            .CountAsync(tm => tm.TeamId == team.Id);
+
+        return ToResponseDto(team, memberCount);
+    }
+
+    // 判断用户是否已经处于某个队伍中
+    private async Task<bool> IsUserInTeamAsync(int userId)
+    {
+        return await _context.TeamMembers
+            .AnyAsync(tm => tm.UserId == userId);
     }
 }

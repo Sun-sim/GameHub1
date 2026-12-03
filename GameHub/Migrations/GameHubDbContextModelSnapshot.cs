@@ -64,6 +64,27 @@ namespace GameHub.Migrations
                     b.ToTable("Teams", (string)null);
                 });
 
+            modelBuilder.Entity("GameHub.Models.TeamMember", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TeamId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "TeamId");
+
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("TeamMembers", (string)null);
+                });
+
             modelBuilder.Entity("GameHub.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -112,9 +133,35 @@ namespace GameHub.Migrations
                     b.Navigation("Creator");
                 });
 
+            modelBuilder.Entity("GameHub.Models.TeamMember", b =>
+                {
+                    b.HasOne("GameHub.Models.Team", "Team")
+                        .WithMany("Members")
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GameHub.Models.User", "User")
+                        .WithMany("TeamMemberships")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Team");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("GameHub.Models.Team", b =>
+                {
+                    b.Navigation("Members");
+                });
+
             modelBuilder.Entity("GameHub.Models.User", b =>
                 {
                     b.Navigation("CreatedTeams");
+
+                    b.Navigation("TeamMemberships");
                 });
 #pragma warning restore 612, 618
         }

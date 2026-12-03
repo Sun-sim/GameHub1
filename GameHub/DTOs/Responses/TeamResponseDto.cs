@@ -16,6 +16,7 @@
 
         public bool IsClosed { get; set; }
 
+        public int MemberCount { get; set; }
         public int CreatorId { get; set; }
     }
 }
