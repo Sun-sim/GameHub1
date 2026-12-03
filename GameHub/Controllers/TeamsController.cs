@@ -1,8 +1,11 @@
 ﻿using GameHub.Data;
 using GameHub.DTOs;
+using GameHub.Hubs;
 using GameHub.Models;
+using GameHub.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.IdentityModel.Tokens.Jwt;
 
@@ -13,10 +16,17 @@ namespace GameHub.Controllers;
 public class TeamsController : ControllerBase
 {
     private readonly GameHubDbContext _context;
+    private readonly IHubContext<TeamChatHub> _hubContext;
+    private readonly ConnectionManager _connectionManager;
 
-    public TeamsController(GameHubDbContext context)
+    public TeamsController(
+        GameHubDbContext context,
+        IHubContext<TeamChatHub> hubContext,
+        ConnectionManager connectionManager)
     {
         _context = context;
+        _hubContext = hubContext;
+        _connectionManager = connectionManager;
     }
 
     [HttpGet]
@@ -167,6 +177,9 @@ public class TeamsController : ControllerBase
 
         await _context.SaveChangesAsync();
 
+        await _hubContext.Clients.Group($"team-{id}")
+            .SendAsync("TeamChanged");
+
         return Ok(await ToResponseDtoAsync(team));
     }
 
@@ -188,8 +201,20 @@ public class TeamsController : ControllerBase
             return teamError;
         }
 
+        // 新增：提前获取所有成员的用户 Id
+        var memberIds = await _context.TeamMembers
+            .Where(tm => tm.TeamId == id)
+            .Select(tm => tm.UserId)
+            .ToListAsync();
+
         _context.Teams.Remove(team!);
         await _context.SaveChangesAsync();
+
+        // 新增：将所有成员移出通信分组
+        foreach (var memberId in memberIds)
+        {
+            await RemoveUserFromGroupAsync(memberId, id);
+        }
 
         return NoContent();
     }
@@ -220,6 +245,9 @@ public class TeamsController : ControllerBase
         team.IsClosed = true;
         await _context.SaveChangesAsync();
 
+        await _hubContext.Clients.Group($"team-{id}")
+            .SendAsync("TeamChanged");
+
         return Ok(await ToResponseDtoAsync(team));
     }
 
@@ -248,6 +276,9 @@ public class TeamsController : ControllerBase
 
         team.IsClosed = false;
         await _context.SaveChangesAsync();
+
+        await _hubContext.Clients.Group($"team-{id}")
+            .SendAsync("TeamChanged");
 
         return Ok(await ToResponseDtoAsync(team));
     }
@@ -300,8 +331,12 @@ public class TeamsController : ControllerBase
             UserId = userId,
             JoinedAt = DateTime.UtcNow
         });
+        
 
         await _context.SaveChangesAsync();
+
+        await _hubContext.Clients.Group($"team-{id}")
+            .SendAsync("TeamChanged");
 
         return NoContent();
     }
@@ -342,6 +377,13 @@ public class TeamsController : ControllerBase
 
         _context.TeamMembers.Remove(teamMember);
         await _context.SaveChangesAsync();
+
+        // 新增：将当前用户移出通信分组
+        await RemoveUserFromGroupAsync(userId, id);
+
+        // 新增：通知剩余成员
+        await _hubContext.Clients.Group($"team-{id}")
+            .SendAsync("TeamChanged");
 
         return NoContent();
     }
@@ -402,9 +444,9 @@ public class TeamsController : ControllerBase
 
     [Authorize]
     [HttpDelete("{id:int}/members/{memberId:int}")]
-    public async Task<IActionResult> KickMember(int id, int memberId)
+    public async Task<IActionResult> KickMember(
+    int id, int memberId)
     {
-        // 1. 验证当前用户
         var (userId, userError) = await ValidateCurrentUserAsync();
 
         if (userError != null)
@@ -412,7 +454,6 @@ public class TeamsController : ControllerBase
             return userError;
         }
 
-        // 2. 验证队长权限
         var (team, teamError) = await GetOwnedTeamAsync(id, userId);
 
         if (teamError != null)
@@ -420,13 +461,11 @@ public class TeamsController : ControllerBase
             return teamError;
         }
 
-        // 3. 禁止队长踢出自己
         if (memberId == userId)
         {
             return Conflict("队长不能踢出自己");
         }
 
-        // 4. 查询目标成员
         var member = await _context.TeamMembers
             .FirstOrDefaultAsync(tm =>
                 tm.TeamId == id && tm.UserId == memberId);
@@ -436,10 +475,15 @@ public class TeamsController : ControllerBase
             return NotFound("该用户不在队伍中");
         }
 
-        // 5. 删除成员关系
         _context.TeamMembers.Remove(member);
-
         await _context.SaveChangesAsync();
+
+        // 新增：将被踢出的用户移出通信分组
+        await RemoveUserFromGroupAsync(memberId, id);
+
+        // 新增：通知剩余成员
+        await _hubContext.Clients.Group($"team-{id}")
+            .SendAsync("TeamChanged");
 
         return NoContent();
     }
@@ -527,5 +571,31 @@ public class TeamsController : ControllerBase
     {
         return await _context.TeamMembers
             .AnyAsync(tm => tm.UserId == userId);
+    }
+    //移除用户的所有连接并从 SignalR 组中移除
+    private async Task RemoveUserFromGroupAsync(
+    int userId, int teamId)
+    {
+        var connections = _connectionManager
+            .GetConnections(userId);
+
+        foreach (var connectionId in connections)
+        {
+            await _hubContext.Groups.RemoveFromGroupAsync(
+                connectionId,
+                $"team-{teamId}");
+        }
+
+        if (connections.Length > 0)
+        {
+            await _hubContext.Clients.Clients(connections)
+                .SendAsync("TeamRemoved", teamId);
+        }
+    }
+    // 通知队伍成员队伍信息已更改
+    private async Task NotifyTeamChangedAsync(int teamId)
+    {
+        await _hubContext.Clients.Group($"team-{teamId}")
+            .SendAsync("TeamChanged");
     }
 }

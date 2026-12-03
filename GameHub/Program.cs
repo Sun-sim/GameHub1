@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using GameHub.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,11 +49,35 @@ builder.Services
             };
 
         options.MapInboundClaims = false;
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request
+                    .Query["access_token"];
+
+                var path = context.HttpContext.Request.Path;
+
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    path.StartsWithSegments("/hubs/team-chat"))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddSignalR();
+
+builder.Services.AddSingleton<ConnectionManager>();//单例生命周期
+//--------------------------//
 var app = builder.Build();
+
+app.UseStaticFiles();
 
 app.UseAuthentication();
 
@@ -72,5 +97,7 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHub<TeamChatHub>("/hubs/team-chat");
 
 app.Run();
