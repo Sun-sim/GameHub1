@@ -2,89 +2,87 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>GameHub 通信测试</title>
+    <title>GameHub 私聊测试</title>
 </head>
+
 <body>
 
-    <h2>GameHub 队伍聊天测试</h2>
+    <h2>GameHub 私聊测试</h2>
 
     <p id="status">正在连接服务器...</p>
 
-    <input id="message" placeholder="请输入消息">
-    <button id="sendButton" disabled>发送</button>
+    <input id="receiverId"
+           type="number"
+           placeholder="接收者用户Id">
+
+    <input id="message"
+           placeholder="请输入私聊消息">
+
+    <button id="sendButton" disabled>
+        发送
+    </button>
 
     <ul id="messages"></ul>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
 
     <script>
+
                 const token = prompt("请输入 JWT Token");
 
                 const status = document.getElementById("status");
-                const sendButton = document.getElementById("sendButton");
+                const receiverId = document.getElementById("receiverId");
                 const messageInput = document.getElementById("message");
+                const sendButton = document.getElementById("sendButton");
                 const messages = document.getElementById("messages");
 
-                // 1. 创建连接对象
+                // 建立私聊连接
                 const connection = new signalR.HubConnectionBuilder()
-                    .withUrl("/hubs/team-chat", {
+                    .withUrl("/hubs/private-chat", {
                         accessTokenFactory: () => token || ""
                     })
                     .withAutomaticReconnect()
                     .build();
 
-                // 添加消息到网页
+                // 显示消息
                 function addMessage(content) {
                     const li = document.createElement("li");
                     li.textContent = content;
                     messages.appendChild(li);
                 }
 
-                // 2. 接收聊天消息
-                connection.on("ReceiveMessage", (message) => {
+                // 接收私聊消息
+                connection.on("ReceivePrivateMessage", message => {
+
                     const time = new Date(message.sentAt)
                         .toLocaleTimeString();
 
                     addMessage(
-                        `[${time}] ${message.nickname}: ${message.content}`
+                        `[${time}] ${message.nickname}` +
+                        `(${message.senderId}) → ` +
+                        `用户${message.receiverId}: ${message.content}`
                     );
                 });
 
-                // 3. 接收队伍变化通知
-                connection.on("TeamChanged", () => {
-                    addMessage("系统：队伍信息发生变化");
-                });
-
-                // 4. 接收离开队伍通知
-                connection.on("TeamRemoved", async (teamId) => {
-                    sendButton.disabled = true;
-
-                    await connection.stop();
-
-                    status.textContent = "您已离开队伍";
-
-                    addMessage(`系统：您已离开队伍 ${teamId}`);
-                });
-
-                // 5. 正在重连
+                // 正在重新连接
                 connection.onreconnecting(() => {
                     status.textContent = "正在重新连接...";
                     sendButton.disabled = true;
                 });
 
-                // 6. 重连成功
+                // 重新连接成功
                 connection.onreconnected(() => {
                     status.textContent = "重新连接成功";
                     sendButton.disabled = false;
                 });
 
-                // 7. 连接关闭
+                // 连接断开
                 connection.onclose(() => {
                     status.textContent = "连接已断开";
                     sendButton.disabled = true;
                 });
 
-                // 8. 建立连接
+                // 启动连接
                 connection.start()
                     .then(() => {
                         status.textContent = "连接成功";
@@ -95,26 +93,39 @@
                         console.error(error);
                     });
 
-                // 9. 发送消息
+                // 发送私聊消息
                 sendButton.onclick = async () => {
+
+                    const id = Number(receiverId.value);
                     const message = messageInput.value.trim();
+
+                    if (!Number.isInteger(id) || id <= 0) {
+                        alert("请输入有效的接收者Id");
+                        return;
+                    }
 
                     if (!message) {
                         return;
                     }
 
                     try {
+
                         await connection.invoke(
-                            "SendMessage", message
+                            "SendPrivateMessage",
+                            id,
+                            message
                         );
 
                         messageInput.value = "";
-                    }
-                    catch (error) {
+
+                    } catch (error) {
+
                         console.error(error);
-                        addMessage("系统：消息发送失败");
+                        addMessage("系统：" + error.message);
+
                     }
                 };
+
     </script>
 
 </body>

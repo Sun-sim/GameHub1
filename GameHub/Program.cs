@@ -1,12 +1,13 @@
 using GameHub.Data;
+using GameHub.Hubs;
 using GameHub.Models;
 using GameHub.Services;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Scalar.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using GameHub.Hubs;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,13 +54,14 @@ builder.Services
         {
             OnMessageReceived = context =>
             {
-                var accessToken = context.Request
-                    .Query["access_token"];
+                var accessToken =
+                    context.Request.Query["access_token"];
 
                 var path = context.HttpContext.Request.Path;
 
                 if (!string.IsNullOrEmpty(accessToken) &&
-                    path.StartsWithSegments("/hubs/team-chat"))
+                    (path.StartsWithSegments("/hubs/team-chat") ||
+                     path.StartsWithSegments("/hubs/private-chat")))
                 {
                     context.Token = accessToken;
                 }
@@ -74,6 +76,10 @@ builder.Services.AddAuthorization();
 builder.Services.AddSignalR();
 
 builder.Services.AddSingleton<ConnectionManager>();//单例生命周期
+
+builder.Services.AddSingleton<
+    IUserIdProvider, JwtUserIdProvider>();
+
 //--------------------------//
 var app = builder.Build();
 
@@ -99,5 +105,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.MapHub<TeamChatHub>("/hubs/team-chat");
+app.MapHub<PrivateChatHub>("/hubs/private-chat");
 
 app.Run();

@@ -15,6 +15,13 @@ public class GameHubDbContext : DbContext
     public DbSet<User> Users  => Set<User>();
 
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
+
+    public DbSet<PrivateConversation> PrivateConversations
+        => Set<PrivateConversation>();
+
+    public DbSet<PrivateMessage> PrivateMessages
+        => Set<PrivateMessage>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
