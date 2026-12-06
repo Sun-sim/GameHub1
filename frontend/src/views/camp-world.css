@@ -1,0 +1,294 @@
+.camp-expanse,
+.bridge-crossing {
+  --camp-width: max(300vw, 1740px);
+  --terrain-top: 3%;
+  --terrain-height: 97%;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #182638;
+  color: #efe7d6;
+}
+.camp-expanse {
+  z-index: 6;
+}
+.camp-panoramic-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+  touch-action: pan-x;
+  user-select: none;
+}
+.camp-panoramic-scroll::-webkit-scrollbar {
+  display: none;
+}
+.camp-panoramic-scroll.dragging {
+  cursor: grabbing;
+}
+.camp-panoramic-scroll:focus-visible {
+  outline: 2px solid #a5d7da;
+  outline-offset: -4px;
+}
+.camp-panorama,
+.camp-approach-view {
+  position: relative;
+  width: var(--camp-width);
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+.camp-distance,
+.camp-terrain,
+.camp-mist,
+.camp-foreground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.camp-distance,
+.camp-terrain {
+  display: block;
+  max-width: none;
+}
+.camp-distance {
+  transform: translateX(var(--distance-offset, 0px));
+}
+.camp-terrain,
+.camp-sign-detail {
+  inset: var(--terrain-top) 0 auto;
+  height: var(--terrain-height);
+}
+.camp-sign-detail {
+  position: absolute;
+  width: 100%;
+  pointer-events: none;
+}
+.camp-sway {
+  transform-origin: 1700px 336px;
+  animation: camp-sign-sway 5.5s ease-in-out infinite alternate;
+}
+@keyframes camp-sign-sway {
+  from { transform: rotate(-1.2deg); }
+  to { transform: rotate(1.4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camp-sway { animation: none; }
+}
+.camp-mist {
+  transform: translateX(var(--mist-offset, 0px));
+  top: 48%;
+  height: 48%;
+  background:
+    radial-gradient(ellipse at 29% 52%, #a1b9d280, transparent 54%),
+    radial-gradient(ellipse at 63% 82%, #879db552, transparent 52%);
+  animation: valley-mist 22s ease-in-out infinite alternate;
+}
+.camp-foreground {
+  top: auto;
+  bottom: 0;
+  height: 22%;
+  background: #0e192a;
+  opacity: 0.86;
+  clip-path: polygon(
+    0 100%,
+    0 68%,
+    2% 42%,
+    3% 62%,
+    5% 47%,
+    7% 84%,
+    9% 70%,
+    12% 100%,
+    36% 100%,
+    39% 76%,
+    42% 81%,
+    45% 48%,
+    49% 90%,
+    52% 100%,
+    77% 100%,
+    80% 77%,
+    83% 86%,
+    86% 63%,
+    90% 86%,
+    94% 38%,
+    98% 48%,
+    100% 30%,
+    100% 100%
+  );
+  transform: translateX(var(--foreground-offset, 0px));
+}
+.camp-map-toolbar {
+  position: absolute;
+  z-index: 2;
+  top: clamp(16px, 3vw, 37px);
+  left: clamp(16px, 4vw, 57px);
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 40px);
+}
+.camp-map-toolbar h1 {
+  font-family: "Noto Serif SC", "Songti SC", SimSun, serif;
+  font-size: clamp(23px, 3vw, 40px);
+  color: #f3e5c9;
+  text-shadow: 0 2px 14px #101825;
+}
+.map-return,
+.camp-explore-controls button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 7px 13px;
+  color: #e1edea;
+  background: #162336ef;
+  border: 1px solid #5b757e;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.map-return svg {
+  width: 17px;
+}
+.camp-landmark {
+  position: absolute;
+  top: calc(var(--terrain-top) + var(--terrain-height) * var(--landmark-y));
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  color: #ffdfab;
+  text-decoration: none;
+  outline-offset: 5px;
+}
+.landmark-icon {
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  border: 1px solid #efc18d;
+  border-radius: 50%;
+  background: #28303aee;
+  box-shadow: 0 0 17px #edaf674a;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+.landmark-icon svg {
+  width: 21px;
+  height: 21px;
+}
+.landmark-label {
+  position: absolute;
+  top: calc(100% + 7px);
+  width: max-content;
+  padding: 3px 10px;
+  background: #162235f5;
+  border: 1px solid #aa8665;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 13px;
+  opacity: 0;
+  translate: 0 3px;
+  transition:
+    opacity 0.18s,
+    translate 0.18s;
+}
+.camp-landmark:is(:hover, :focus-visible) {
+  text-decoration: none;
+  color: #fff0cc;
+}
+.camp-landmark:is(:hover, :focus-visible) .landmark-label,
+.camp-panoramic-scroll.dragging .camp-landmark:focus-visible .landmark-label {
+  opacity: 1;
+  translate: 0 0;
+}
+.camp-landmark:is(:hover, :focus-visible) .landmark-icon {
+  background: #4c4545;
+  transform: translateY(-3px);
+}
+.camp-explore-controls {
+  position: absolute;
+  bottom: max(17px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 6px;
+  background: #131f2feb;
+  border: 1px solid #425c6b;
+  border-radius: 9px;
+}
+.camp-explore-controls button {
+  width: 44px;
+  padding: 0;
+}
+.camp-explore-position {
+  width: clamp(155px, 24vw, 280px);
+  text-align: center;
+  font-size: 12px;
+  color: #c7d8df;
+}
+.camp-position-track {
+  height: 3px;
+  margin: 8px 5px 0;
+  background: #546478;
+  position: relative;
+  border-radius: 99px;
+}
+.camp-position-track i {
+  position: absolute;
+  top: 0;
+  width: 19%;
+  height: 3px;
+  background: #e9c28c;
+  border-radius: inherit;
+}
+.camp-touch-tip {
+  display: none;
+}
+@keyframes valley-mist {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 65px -16px;
+  }
+}
+@media (max-width: 700px), (hover: none) {
+  .camp-desktop-tip {
+    display: none;
+  }
+  .camp-touch-tip {
+    display: inline;
+  }
+  .landmark-label {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camp-mist,
+  .landmark-label,
+  .landmark-icon {
+    animation: none;
+    transition: none;
+  }
+}
+@media (max-width: 700px) {
+  .camp-expanse, .bridge-crossing {
+    --camp-width: max(300vw, 1580px);
+    --terrain-top: 24%;
+    --terrain-height: 76%;
+  }
+  .camp-distance {
+    left: calc(-115px - 6dvh);
+    width: max(100%, 300dvh);
+  }
+}

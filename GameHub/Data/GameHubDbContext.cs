@@ -22,6 +22,11 @@ public class GameHubDbContext : DbContext
     public DbSet<PrivateMessage> PrivateMessages
         => Set<PrivateMessage>();
 
+    public DbSet<Post> Posts => Set<Post>();
+
+    public DbSet<PostComment> PostComments => Set<PostComment>();
+
+    public DbSet<PostLike> PostLikes => Set<PostLike>();
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {

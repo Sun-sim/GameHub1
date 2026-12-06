@@ -1,0 +1,548 @@
+.camp-home {
+  --moon: #f5e9d2;
+  --wood: #bb9a72;
+  --mint: #a7e3da;
+  --rule: #45506a;
+}
+.night {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
+  align-items: start;
+  min-height: 430px;
+  overflow: hidden;
+  border: 1px solid #48516a;
+  border-radius: 16px;
+  background: #202b52;
+}
+.sky {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.87;
+}
+.clearing {
+  align-self: stretch;
+  position: relative;
+  min-height: 430px;
+}
+.invitation {
+  position: relative;
+  z-index: 1;
+  padding: 34px clamp(20px, 2.5vw, 42px) 0;
+  pointer-events: none;
+}
+.invitation h1,
+.journal .lead h3 {
+  font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-weight: 800;
+}
+.invitation h1 {
+  color: var(--moon);
+  font-size: clamp(32px, 3.5vw, 58px);
+  letter-spacing: 0.035em;
+  line-height: 1.18;
+}
+.invitation p {
+  margin: 10px 0 14px;
+  color: #e4e4e9;
+}
+.make-team {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 15px;
+  min-height: 44px;
+  border-radius: 6px;
+  background: #f0d5ab;
+  color: #28283b;
+  font-weight: 700;
+}
+.make-team svg {
+  width: 16px;
+}
+.islands {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  aspect-ratio: 2;
+}
+.islands > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.camp-flag {
+  position: absolute;
+  transform: translate(-29%, -93%);
+  width: clamp(44px, 4vw, 62px);
+  height: auto;
+  aspect-ratio: 42/50;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 5px;
+}
+.camp-flag:hover,
+.camp-flag:active {
+  background: transparent;
+}
+.camp-flag svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cloth {
+  fill: #a7c7ce;
+  transition:
+    transform 180ms ease,
+    fill 180ms;
+}
+.lamp {
+  fill: #525168;
+  transition: fill 180ms;
+}
+.lit .cloth {
+  transform: translateY(-4px);
+  fill: var(--mint);
+}
+.lit .lamp {
+  fill: #ffe08d;
+  filter: drop-shadow(0 0 4px #ffbd57);
+}
+.sign {
+  position: relative;
+  margin: 40px 26px 36px 0;
+  padding: 20px clamp(16px, 1.8vw, 30px) 17px;
+  border: 1px solid #695c53;
+  border-top: 5px solid var(--wood);
+  border-bottom: 3px solid #776552;
+  border-radius: 3px;
+  background: #222838f5;
+  box-shadow: 5px 6px 0 #18203490;
+  min-width: 0;
+}
+.sign:before,
+.sign:after {
+  position: absolute;
+  content: "";
+  width: 5px;
+  height: 5px;
+  top: 7px;
+  background: #b39b7f;
+  border-radius: 50%;
+}
+.sign:before {
+  left: 8px;
+}
+.sign:after {
+  right: 8px;
+}
+.sign-heading,
+.journal-head,
+.description > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sign-heading {
+  margin-bottom: 17px;
+}
+.sign-heading h2,
+.journal-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(19px, 1.6vw, 25px);
+}
+.sign-heading h2 svg {
+  color: var(--wood);
+}
+.sign-heading a,
+.journal-head a,
+.description a {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.sign a svg,
+.journal-head a svg {
+  width: 14px;
+}
+.squad {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: stretch;
+  gap: 7px 10px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  padding: 14px 9px 14px 13px;
+  text-align: left;
+  background: transparent;
+  color: #f1f2f5;
+  box-shadow: inset 3px 0 transparent;
+}
+.squad.highlight,
+.squad:hover {
+  background: #2a3846;
+  box-shadow: inset 3px 0 var(--mint);
+}
+.squad strong {
+  font-size: clamp(17px, 1.5vw, 22px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.squad em {
+  font-style: normal;
+  color: #f3d3a4;
+  font-size: 17px;
+}
+.squad small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.capacity {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  color: #cad4dd;
+}
+.seats {
+  display: inline-flex;
+}
+.seats svg {
+  width: 11px;
+  height: 13px;
+  stroke: #9baabf;
+}
+.seats .filled {
+  fill: var(--mint);
+  stroke: var(--mint);
+}
+#camp-detail {
+  border-top: 1px solid var(--rule);
+}
+.pick-hint,
+.vacant {
+  font-size: 14px;
+  padding: 15px 0 0;
+}
+.description {
+  padding-top: 14px;
+  animation: camp-in 220ms ease-out;
+}
+.description > p {
+  margin: 5px 0 10px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.description > strong {
+  color: var(--moon);
+}
+.vacant {
+  padding-bottom: 18px;
+}
+.journal {
+  margin: 32px 0;
+}
+.journal-head {
+  border-bottom: 2px solid #9099a9;
+  padding-bottom: 12px;
+}
+.journal-head h2 svg {
+  color: var(--mint);
+}
+.contents {
+  padding-top: 20px;
+  display: grid;
+  gap: 18px 32px;
+}
+.contents.multiple {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+.contents.multiple .lead {
+  grid-row: span 2;
+  border-right: 1px solid var(--rule);
+  padding-right: 28px;
+}
+.contents article {
+  min-width: 0;
+}
+.contents article:nth-child(3) {
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
+.contents h3 {
+  font-size: 19px;
+  line-height: 1.4;
+}
+.contents .lead h3 {
+  font-size: clamp(25px, 2.25vw, 36px);
+  line-height: 1.35;
+}
+.contents h3 a {
+  color: var(--moon);
+}
+.lead > p {
+  margin-top: 9px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.byline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 9px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.byline svg {
+  width: 13px;
+  height: 13px;
+}
+.camp-home :is(button, a):focus-visible {
+  outline: 3px solid #ebccff;
+  outline-offset: 2px;
+}
+.camp-home .make-team:active,
+.camp-home .squad:active {
+  translate: 0 1px;
+}
+.tent-lantern {
+  filter: drop-shadow(0 0 2px #ffbf68);
+}
+@keyframes camp-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 1090px) {
+  .night {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .sign {
+    margin-right: 14px;
+    padding-inline: 13px;
+  }
+  .capacity {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+  }
+}
+@media (max-width: 800px) {
+  .night {
+    display: block;
+  }
+  .clearing {
+    min-height: 0;
+    height: clamp(290px, 57vw, 390px);
+  }
+  .islands {
+    max-width: 540px;
+    right: 0;
+  }
+  .sky {
+    height: 100%;
+  }
+  .invitation {
+    padding: 22px 22px 0;
+  }
+  .sign {
+    margin: 0 12px 15px;
+  }
+  .sign-heading {
+    margin-bottom: 9px;
+  }
+  .capacity {
+    flex-direction: row;
+    align-items: center;
+  }
+  .journal {
+    margin-top: 25px;
+  }
+  .contents.multiple {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contents.multiple .lead {
+    grid-row: auto;
+    border-right: 0;
+    padding-right: 0;
+  }
+  .contents article:not(:first-child) {
+    border-top: 1px solid var(--rule);
+    padding-top: 12px;
+  }
+  .contents {
+    gap: 14px;
+  }
+  .byline {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camp-home,
+  .camp-home * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (min-width: 801px) {
+  .sign {
+    margin-top: 64px;
+  }
+  .sign::after {
+    z-index: -1;
+    top: 100%;
+    bottom: auto;
+    left: 9%;
+    right: auto;
+    width: 82%;
+    height: 94px;
+    background: transparent;
+    border-radius: 0;
+    border-inline: 9px solid #715d50;
+  }
+}
+.contents h3 {
+  text-wrap: balance;
+}
+
+/* 开场中只推进插画。招募面板与操作按钮始终在最终布局位置。 */
+.opening-active .islands > svg {
+  animation: approach-islands 2600ms 1200ms cubic-bezier(0.48, 0.03, 0.39, 1)
+    both;
+  transform-origin: 85.57% 63.92%;
+}
+.opening-active .sky {
+  animation: approach-sky 2600ms 1200ms ease-out both;
+}
+.opening-active :is(.invitation, .sign, .journal, .camp-flag, .camp-entry) {
+  animation: arrival-controls 1200ms 3800ms ease-out both;
+}
+@keyframes approach-islands {
+  from {
+    transform: scale(0.67);
+    filter: brightness(0.74);
+  }
+  to {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+@keyframes approach-sky {
+  from {
+    opacity: 0.61;
+  }
+  to {
+    opacity: 0.87;
+  }
+}
+@keyframes arrival-controls {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.islands {
+  --pointer-x: 0px;
+  --pointer-y: 0px;
+}
+.islands > svg {
+  translate: var(--pointer-x) var(--pointer-y);
+  transition: translate 360ms ease-out;
+}
+.night .sky {
+  translate: var(--sky-x, 0px) var(--sky-y, 0px);
+  transition: translate 420ms ease-out;
+}
+.camp-flag {
+  translate: var(--pointer-x) var(--pointer-y);
+  transition: translate 360ms ease-out;
+}
+.home-bridge-lights circle {
+  fill: #ffe3a6;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px #ffbb68);
+  transition: opacity 250ms;
+}
+.islands:is(:hover, :focus-within) .home-bridge-lights circle {
+  opacity: 1;
+}
+.islands:is(:hover, :focus-within) .home-bridge-lights circle:nth-child(2) {
+  transition-delay: 100ms;
+}
+.islands:is(:hover, :focus-within) .home-bridge-lights circle:nth-child(3) {
+  transition-delay: 205ms;
+}
+.camp-entry {
+  position: absolute;
+  z-index: 2;
+  right: 3%;
+  bottom: 47%;
+  min-height: 44px;
+  background: #253444ef;
+  color: #f6dcad;
+  border: 1px solid #b59c7a;
+  opacity: 0;
+  translate: 0 4px;
+  transition:
+    opacity 220ms,
+    translate 220ms;
+}
+.islands:is(:hover, :focus-within) .camp-entry {
+  opacity: 1;
+  translate: 0 0;
+}
+.camp-entry svg {
+  width: 17px;
+}
+@media (hover: none), (max-width: 800px) {
+  .camp-entry {
+    opacity: 1;
+    translate: 0 0;
+    bottom: 15%;
+    right: 4%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .islands > svg,
+  .camp-flag,
+  .camp-entry,
+  .night .sky {
+    translate: none;
+  }
+  .sky,
+  .islands > svg,
+  .camp-flag,
+  .camp-entry,
+  .home-bridge-lights circle {
+    transition: none;
+  }
+}
